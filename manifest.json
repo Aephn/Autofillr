@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Autofillr",
+  "description": "Ephemeral username/password autofill for job application login pages. Data clears when the browser closes or you clear it.",
+  "version": "0.1.2",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": ["https://*/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Autofillr",
+    "default_icon": {
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
