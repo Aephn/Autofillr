@@ -75,20 +75,35 @@
   }
 
   function findPasswordInRoot(root) {
+    const all = findAllPasswordInRoot(root);
+    return all.length ? all[0] : null;
+  }
+
+  function findAllPasswordInRoot(root) {
+    const out = [];
     let candidates = collectElements(root, 'input[type="password"]');
     if (candidates.length) {
       const visible = candidates.filter(isVisibleFocusable);
-      return (visible.length ? visible : candidates)[0] || null;
+      (visible.length ? visible : candidates).forEach((el) => out.push(el));
+      return out;
     }
     const allInputs = collectElements(root, 'input');
     for (const el of allInputs) {
-      if (hasPasswordHint(el) && isVisibleFocusable(el)) return el;
+      if (hasPasswordHint(el) && isVisibleFocusable(el)) out.push(el);
     }
     const contentEditable = collectElements(root, '[contenteditable="true"]');
     for (const el of contentEditable) {
-      if (hasPasswordHint(el) && isVisibleFocusable(el)) return el;
+      if (hasPasswordHint(el) && isVisibleFocusable(el)) out.push(el);
     }
-    return null;
+    return out;
+  }
+
+  function findAllPasswordFieldsInContainer(container) {
+    const collected = [];
+    walkShadowRoots(container, function (root) {
+      collected.push(...findAllPasswordInRoot(root));
+    });
+    return collected;
   }
 
   function findUsernameInRoot(root) {
@@ -163,17 +178,21 @@
 
   function tryFill(username, password) {
     const doc = document;
-    const passwordField = findPasswordField(doc);
-    if (!passwordField) return false;
-    const form = passwordField.closest('form');
+    const firstPasswordField = findPasswordField(doc);
+    if (!firstPasswordField) return false;
+    const form = firstPasswordField.closest('form');
+    const container = form || doc.body || doc.documentElement;
+    const allPasswordFields = findAllPasswordFieldsInContainer(container);
     const usernameField = findUsernameField(doc, form);
     let filled = false;
     if (username && usernameField) {
       fillInput(usernameField, username);
       filled = true;
     }
-    if (password) {
-      fillInput(passwordField, password);
+    if (password && allPasswordFields.length) {
+      allPasswordFields.forEach(function (field) {
+        fillInput(field, password);
+      });
       filled = true;
     }
     return filled;
